@@ -2411,3 +2411,50 @@ const fd = new FormData();
 })();
 
 ;(function(){try{if(window.__plAdLoader)return;window.__plAdLoader=1;var s=document.createElement('script');s.src='https://lucasdecamargosilva.github.io/pl-loja-scripts/pl-antes-depois.js?v=1';s.async=true;(document.head||document.documentElement).appendChild(s);}catch(e){}})(); // PL: slider antes/depois
+
+/* 27/11/2026 (Lucas) — Hernan: o tema compra pelo bloco "Escolha sua lente" (o botão de carrinho fica escondido
+   até escolher a lente). "Comprar" do resultado fecha o provador e leva o cliente até esse bloco.
+   Também mostra o parcelamento da página ("ou em até 10x de R$ 89,09 sem juros") no resultado. */
+(function () {
+  function parcelaDaPagina() {
+    var els = document.querySelectorAll('body *');
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (e.children.length > 3 || (e.closest && e.closest('#q-modal-ia'))) continue;
+      var t = (e.innerText || '').replace(/\s+/g, ' ').trim();
+      if (/^ou em até \d+x de R\$\s?[\d.,]+( sem juros)?$/i.test(t)) return t;
+    }
+    return '';
+  }
+  function blocoLente() {
+    var hs = document.querySelectorAll('h1,h2,h3,h4,div,span,p');
+    for (var i = 0; i < hs.length; i++) {
+      if (hs[i].closest && hs[i].closest('#q-modal-ia')) continue;
+      if (hs[i].children.length === 0 && /^escolha sua lente$/i.test((hs[i].innerText || '').trim())) return hs[i];
+    }
+    return null;
+  }
+  function fechaModal() {
+    var m = document.getElementById('q-modal-ia'); if (!m) return;
+    var x = m.querySelector('.q-close-ia, [aria-label*="echar" i], [aria-label*="lose" i], .q-btn-close, button.q-close');
+    if (x) x.click(); else { m.style.display = 'none'; document.body.style.position = ''; document.body.style.top = ''; }
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('#q-btn-buy-now');
+    if (!b) return;
+    var alvo = blocoLente(); if (!alvo) return;   // sem o bloco de lente, segue o comportamento normal
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    fechaModal();
+    setTimeout(function () { (alvo.closest('section,div') || alvo).scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+  }, true);
+  setInterval(function () {
+    var ins = document.getElementById('q-result-installment');
+    var info = document.getElementById('q-result-prodinfo');
+    if (!info || info.offsetParent === null) return;
+    var p = parcelaDaPagina();
+    if (!ins && p) { ins = document.createElement('div'); ins.id = 'q-result-installment'; ins.style.cssText = 'font-size:13px;color:#555;margin-top:2px;'; info.appendChild(ins); }
+    if (ins && p && ins.textContent !== p) { ins.textContent = p; ins.style.display = 'block'; }
+    var b = document.getElementById('q-btn-buy-now');
+    if (b && blocoLente() && b.style.display === 'none') b.style.display = 'flex';
+  }, 700);
+})();
